@@ -1,0 +1,200 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import Alert from '../components/ui/Alert.jsx'
+import Button from '../components/ui/Button.jsx'
+import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
+import { useToast } from '../components/ui/Toast.jsx'
+import { useListDetail } from '../features/items/useListDetail.js'
+import AddItemForm from '../components/items/AddItemForm.jsx'
+import FilterTabs from '../components/items/FilterTabs.jsx'
+import ItemRow from '../components/items/ItemRow.jsx'
+import ListFormDialog from '../components/lists/ListFormDialog.jsx'
+import DataModeBanner from '../components/common/DataModeBanner.jsx'
+import EmptyState from '../components/common/EmptyState.jsx'
+import { ArrowLeft, ListTodo, Pencil, Trash2 } from '../components/ui/icons.js'
+
+export default function ListPage() {
+  const { listId } = useParams()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const detail = useListDetail(listId)
+
+  const [renaming, setRenaming] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deletingList, setDeletingList] = useState(false)
+
+  if (detail.status === 'loading') {
+    return (
+      <p role="status" className="text-body text-ink-secondary">
+        Loading your list…
+      </p>
+    )
+  }
+
+  if (detail.status === 'not-found') {
+    return (
+      <EmptyState
+        icon={ListTodo}
+        title="This list could not be found"
+        description="It may have been deleted, or it belongs to another account."
+        action={
+          <Link
+            to="/dashboard"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary-500 px-4 text-body font-medium text-inverse hover:bg-primary-600"
+          >
+            Back to all lists
+          </Link>
+        }
+      />
+    )
+  }
+
+  if (detail.status === 'error') {
+    return (
+      <Alert tone="error" title="Could not load this list" className="flex-col">
+        <p>{detail.error}</p>
+        <Button variant="secondary" size="small" className="mt-3" onClick={detail.reload}>
+          Try again
+        </Button>
+      </Alert>
+    )
+  }
+
+  const { list, summary, allItems, visibleItems, filter, setFilter } = detail
+  const openItems = visibleItems.filter((item) => !item.isDone)
+  const doneItems = visibleItems.filter((item) => item.isDone)
+
+  async function handleRename(name) {
+    await detail.renameList(name)
+    toast.success('List renamed')
+    setRenaming(false)
+  }
+
+  async function handleDeleteList() {
+    setDeletingList(true)
+    try {
+      await detail.deleteList()
+      toast.success('List deleted')
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      toast.error('Could not delete the list', err.message)
+      setDeletingList(false)
+    }
+  }
+
+  async function handleToggle(item) {
+    try {
+      await detail.updateItem(item.id, { isDone: !item.isDone })
+    } catch (err) {
+      toast.error('Could not update the item', err.message)
+    }
+  }
+
+  async function handleDeleteItem(item) {
+    try {
+      await detail.deleteItem(item.id)
+      toast.success('Item deleted')
+    } catch (err) {
+      toast.error('Could not delete the item', err.message)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <Link to="/dashboard" className="inline-flex min-h-11 items-center gap-2 self-start text-body-sm font-medium text-link hover:underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        All lists
+      </Link>
+
+      <DataModeBanner />
+
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="break-words text-h1 text-ink">{list.name}</h1>
+          <p className="mt-2 text-body text-ink-secondary">
+            <span className="font-semibold text-ink tabular-nums">{summary.open}</span> open,{' '}
+            <span className="tabular-nums">{summary.done}</span> done
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => setRenaming(true)}>
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            Rename
+          </Button>
+          <Button variant="secondary" onClick={() => setConfirmDelete(true)}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete
+          </Button>
+        </div>
+      </header>
+
+      <section aria-label="Add an item">
+        <AddItemForm onAdd={detail.addItem} />
+      </section>
+
+      {allItems.length > 0 && (
+        <FilterTabs
+          value={filter}
+          onChange={setFilter}
+          counts={{ all: summary.total, open: summary.open, done: summary.done }}
+        />
+      )}
+
+      {allItems.length === 0 && (
+        <EmptyState
+          icon={ListTodo}
+          title="No items yet"
+          description="Add your first item above, then tick it off when it's done."
+        />
+      )}
+
+      {allItems.length > 0 && visibleItems.length === 0 && (
+        <EmptyState
+          title={filter === 'done' ? 'Nothing completed yet' : 'Nothing open right now'}
+          description={filter === 'done' ? 'Items you tick off will appear here.' : 'Everything here is done.'}
+        />
+      )}
+
+      {openItems.length > 0 && (
+        <section aria-labelledby="open-heading">
+          <h2 id="open-heading" className="text-h5 text-ink">
+            Open
+          </h2>
+          <ul className="mt-3 flex flex-col gap-2">
+            {openItems.map((item) => (
+              <ItemRow key={item.id} item={item} onToggle={handleToggle} onSave={(itemId, text) => detail.updateItem(itemId, { text })} onDelete={handleDeleteItem} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {doneItems.length > 0 && (
+        <section aria-labelledby="done-heading">
+          <h2 id="done-heading" className="text-h5 text-ink-secondary">
+            Completed
+          </h2>
+          <ul className="mt-3 flex flex-col gap-2">
+            {doneItems.map((item) => (
+              <ItemRow key={item.id} item={item} onToggle={handleToggle} onSave={(itemId, text) => detail.updateItem(itemId, { text })} onDelete={handleDeleteItem} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {renaming && (
+        <ListFormDialog mode="rename" initialName={list.name} onSubmit={handleRename} onClose={() => setRenaming(false)} />
+      )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        destructive
+        loading={deletingList}
+        title={`Delete "${list.name}"?`}
+        description="This permanently deletes the list and all of its items. This can't be undone."
+        confirmLabel="Delete list"
+        onConfirm={handleDeleteList}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </div>
+  )
+}
