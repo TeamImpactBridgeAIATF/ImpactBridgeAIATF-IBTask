@@ -16,6 +16,7 @@ export default function PasswordField({
   showStrength = false,
   autoComplete,
   placeholder,
+  minLength,
   className,
 }) {
   const [visible, setVisible] = useState(false)
@@ -38,6 +39,7 @@ export default function PasswordField({
           onChange={onChange}
           autoComplete={autoComplete}
           placeholder={placeholder}
+          minLength={minLength}
           aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}

@@ -1,6 +1,7 @@
 import Logo from '../ui/Logo.jsx'
 import { Check } from '../ui/icons.js'
 import { cn } from '../../lib/cn.js'
+import { useTheme } from '../../hooks/useTheme.js'
 
 // Desktop-only brand panel, following the Figma login frame.
 // The "Today's focus" card is an illustration. It is static, carries no real data, and is hidden from assistive technology.
@@ -11,19 +12,34 @@ const focusItems = [
 ]
 
 export default function BrandPanel() {
+  const { theme } = useTheme()
+  const lightBackground = theme === 'dark'
+
   return (
-    <div className="hidden w-1/3 flex-col justify-between bg-ink px-12 py-12 text-inverse lg:flex">
+    <div className={cn(
+      'hidden w-1/3 flex-col justify-between bg-ink px-12 py-12 lg:flex',
+      lightBackground ? 'text-[#263238]' : 'text-inverse'
+    )}>
       <div>
-        <Logo variant="dark" width={176} />
-        <p className="mt-16 text-caption font-semibold uppercase tracking-wider text-primary-300">
+        <Logo variant={lightBackground ? 'light' : 'dark'} width={176} />
+        <p className={cn(
+          'mt-16 text-caption font-semibold uppercase tracking-wider',
+          lightBackground ? 'text-primary-700' : 'text-primary-300'
+        )}>
           01 / The productivity workspace
         </p>
-        <h2 className="mt-4 font-display text-display-md font-bold text-inverse">
+        <h2 className={cn(
+          'mt-4 font-display text-display-md font-bold',
+          lightBackground ? 'text-[#263238]' : 'text-inverse'
+        )}>
           Organize your tasks.
           <br />
           Simplify your day.
         </h2>
-        <p className="mt-6 max-w-sm text-body text-inverse/80">
+        <p className={cn(
+          'mt-6 max-w-sm text-body',
+          lightBackground ? 'text-[#263238]/80' : 'text-inverse/80'
+        )}>
           Make a little room for what matters. Keep your lists, priorities and progress in one place.
         </p>
       </div>
@@ -52,7 +68,10 @@ export default function BrandPanel() {
         </ul>
       </div>
 
-      <p className="flex items-center gap-3 text-caption text-inverse/70">
+      <p className={cn(
+        'flex items-center gap-3 text-caption',
+        lightBackground ? 'text-[#263238]/70' : 'text-inverse/70'
+      )}>
         <span aria-hidden="true" className="h-px w-8 bg-primary-500" />
         A productivity app by ImpactBridge
       </p>

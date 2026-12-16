@@ -3,21 +3,27 @@ import { Link, NavLink } from 'react-router'
 import Button from '../ui/Button.jsx'
 import ConfirmDialog from '../ui/ConfirmDialog.jsx'
 import Logo from '../ui/Logo.jsx'
-import { LogOut, X } from '../ui/icons.js'
+import { LogOut, Moon, Sun, X } from '../ui/icons.js'
 import { cn } from '../../lib/cn.js'
 import { useAuth } from '../../hooks/useAuth.js'
-import { useToast } from '../ui/Toast.jsx'
+import { useToast } from '../../hooks/useToast.js'
+import { useTheme } from '../../hooks/useTheme.js'
 
-const navItem = (active) =>
+const navItem = (active, lightBackground) =>
   cn(
     'flex min-h-11 items-center rounded-md px-3 text-body-sm font-medium transition-colors',
-    active ? 'bg-inverse/10 text-inverse' : 'text-inverse/80 hover:bg-inverse/10 hover:text-inverse'
+    active
+      ? lightBackground ? 'bg-black/10' : 'bg-white/10'
+      : lightBackground ? 'hover:bg-black/10' : 'hover:bg-white/10'
   )
 
 // The dark sidebar from the Figma dashboard. On small screens it slides in as a drawer.
 export default function AppSidebar({ open, onClose }) {
   const { user, signOut } = useAuth()
   const toast = useToast()
+  const { theme, toggleTheme } = useTheme()
+  const lightBackground = theme === 'dark'
+  const sidebarTextColor = lightBackground ? '#263238' : '#FFFFFF'
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
@@ -39,46 +45,65 @@ export default function AppSidebar({ open, onClose }) {
       <aside
         aria-label="Main navigation"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink p-6 text-inverse transition-transform duration-200',
+          'fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-ink p-6 transition-transform duration-200',
           'lg:sticky lg:top-0 lg:h-screen lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full'
         )}
+        style={{ color: sidebarTextColor }}
       >
         <div className="flex items-center justify-between">
-          <Logo variant="dark" width={128} />
+          <Logo variant={lightBackground ? 'light' : 'dark'} width={128} />
           <Button
             variant="icon"
             size="icon"
             aria-label="Close navigation"
             onClick={onClose}
-            className="text-inverse hover:bg-inverse/10 hover:text-inverse lg:hidden"
+            className={cn(
+              lightBackground
+                ? 'hover:bg-black/10'
+                : 'hover:bg-white/10',
+              'lg:hidden'
+            )}
+            style={{ color: sidebarTextColor }}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
 
-        <p className="mt-10 text-caption font-semibold uppercase tracking-wider text-primary-300">Workspace</p>
+        <p className={cn('mt-10 text-caption font-semibold uppercase tracking-wider', lightBackground ? 'text-primary-700' : 'text-primary-300')}>Workspace</p>
         <nav className="mt-3 flex flex-col gap-1">
-          <NavLink to="/dashboard" end onClick={onClose} className={({ isActive }) => navItem(isActive)}>
+          <NavLink to="/dashboard" end onClick={onClose} className={({ isActive }) => navItem(isActive, lightBackground)} style={{ color: sidebarTextColor }}>
             Overview
           </NavLink>
-          <Link to="/dashboard#my-lists" onClick={onClose} className={navItem(false)}>
+          <Link to="/dashboard#my-lists" onClick={onClose} className={navItem(false, lightBackground)} style={{ color: sidebarTextColor }}>
             My lists
           </Link>
         </nav>
 
-        <p className="mt-8 text-caption font-semibold uppercase tracking-wider text-primary-300">Account</p>
+        <p className={cn('mt-8 text-caption font-semibold uppercase tracking-wider', lightBackground ? 'text-primary-700' : 'text-primary-300')}>Account</p>
         <NavLink
           to="/settings"
           onClick={onClose}
-          className={({ isActive }) => cn('mt-3', navItem(isActive))}
+          className={({ isActive }) => cn('mt-3', navItem(isActive, lightBackground))}
+          style={{ color: sidebarTextColor }}
         >
           Settings and security
         </NavLink>
 
-        <div className="mt-auto border-t border-inverse/10 pt-5">
+        <Button
+          variant="secondary"
+          className="mt-4 w-full"
+          onClick={toggleTheme}
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          aria-pressed={theme === 'dark'}
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </Button>
+
+        <div className={cn('mt-auto border-t pt-5', lightBackground ? 'border-black/10' : 'border-white/10')}>
           <p className="truncate text-body-sm font-semibold">{user?.fullName}</p>
-          <p className="truncate text-caption text-inverse/70">{user?.email}</p>
+          <p className="truncate text-caption opacity-70">{user?.email}</p>
           <Button variant="secondary" className="mt-4 w-full" onClick={() => setConfirmOpen(true)}>
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Log out

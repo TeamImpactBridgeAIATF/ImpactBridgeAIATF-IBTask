@@ -5,6 +5,11 @@ import { AuthError } from './authErrors.js'
 function handleError(error, context) {
   const message = error?.message?.toLowerCase() || ''
 
+  if (context === 'password-reset') return new AuthError('PASSWORD_RESET_FAILED')
+  if (context === 'password-change') return new AuthError('PASSWORD_CHANGE_FAILED')
+  if (context === 'oauth') return new AuthError('OAUTH_FAILED')
+  if (context === 'account-delete') return new AuthError('ACCOUNT_DELETE_FAILED')
+
   if (message.includes('invalid login credentials')) {
     return new AuthError('INVALID_CREDENTIALS')
   }
@@ -102,6 +107,34 @@ export const authService = {
       status: 'verified',
       user: formatUser(data.session.user),
     }
+  },
+
+  async requestPasswordReset(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    if (error) throw handleError(error, 'password-reset')
+    return { status: 'reset_email_sent' }
+  },
+
+  async updatePassword(password) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw handleError(error, 'password-change')
+    return { status: 'password_changed' }
+  },
+
+  async signInWithOAuth(provider) {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/dashboard` },
+    })
+    if (error) throw handleError(error, 'oauth')
+  },
+
+  async deleteAccount() {
+    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+    if (error) throw handleError(error, 'account-delete')
+    await supabase.auth.signOut({ scope: 'local' })
   },
 
   async logout() {

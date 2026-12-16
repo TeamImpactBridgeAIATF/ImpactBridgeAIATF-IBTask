@@ -1,8 +1,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth.js'
-import { listService } from '../../services/listService.js'
-import { itemService } from '../../services/itemService.js'
+import { todoService } from '../../services/data/todoService.js'
 
 export function useListsOverview() {
   const { user } = useAuth()
@@ -22,23 +21,8 @@ export function useListsOverview() {
     setStatus('loading')
 
     try {
-      const data = await listService.getLists()
-
-      const listsWithCounts = await Promise.all(
-        data.map(async (list) => {
-          const items = await itemService.getItems(list.id)
-
-          const open = items.filter((item) => !item.is_done).length
-          const done = items.filter((item) => item.is_done).length
-
-          return {
-            ...list,
-            counts: { open, done },
-          }
-        })
-      )
-
-      setLists(listsWithCounts)
+      const data = await todoService.listLists()
+      setLists(data)
       setError('')
       setStatus('ready')
     } catch (err) {
@@ -48,25 +32,26 @@ export function useListsOverview() {
   }, [userKey])
 
   useEffect(() => {
-    load()
-  }, [load])
+    const timeout = window.setTimeout(load, 0)
+    return () => window.clearTimeout(timeout)
+  }, [load, userKey])
 
   const createList = useCallback(async (name) => {
-    const list = await listService.createList(name)
+    const list = await todoService.createList(userKey, name)
     await load()
     return list
-  }, [load])
+  }, [userKey, load])
 
   const renameList = useCallback(async (listId, name) => {
-    const result = await listService.renameList(listId, name)
+    const result = await todoService.renameList(userKey, listId, name)
     await load()
     return result
-  }, [load])
+  }, [userKey, load])
 
   const deleteList = useCallback(async (listId) => {
-    await listService.deleteList(listId)
+    await todoService.deleteList(userKey, listId)
     await load()
-  }, [load])
+  }, [userKey, load])
 
   return {
     lists,

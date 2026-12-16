@@ -3,7 +3,7 @@ import { ArrowRight, Pencil, Trash2 } from '../ui/icons.js'
 import Button from '../ui/Button.jsx'
 
 // One list on the dashboard: name, open and done counts, a progress bar, and rename and delete actions.
-export default function ListCard({ list, onRename, onDelete }) {
+export default function ListCard({ list, canManage, onRename, onDelete }) {
   const { open = 0, done = 0, progress = 0 } = list.counts ?? {}
 
   return (
@@ -12,14 +12,19 @@ export default function ListCard({ list, onRename, onDelete }) {
         <h3 className="min-w-0 truncate text-h5 text-ink" title={list.name}>
           {list.name}
         </h3>
-        <div className="-mr-2 -mt-2 flex shrink-0">
+        {!canManage && (
+          <span className="shrink-0 rounded-full bg-surface-selected px-2 py-1 text-caption font-medium text-primary-700">
+            Shared
+          </span>
+        )}
+        {canManage && <div className="-mr-2 -mt-2 flex shrink-0">
           <Button variant="icon" size="icon" aria-label={`Rename ${list.name}`} onClick={() => onRename(list)}>
             <Pencil className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button variant="icon" size="icon" aria-label={`Delete ${list.name}`} onClick={() => onDelete(list)}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </Button>
-        </div>
+        </div>}
       </div>
 
       <p className="mt-2 text-body-sm text-ink-secondary">

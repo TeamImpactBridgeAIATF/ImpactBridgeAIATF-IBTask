@@ -9,12 +9,14 @@ import { AuthHeader, AuthLayout } from '../components/auth/AuthLayout.jsx'
 import { SIGN_OUT_REASON } from '../context/authReducer.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { getAuthErrorMessage } from '../services/authErrors.js'
+import { authService } from '../services/authService.js'
 import { getEmailError, getRequiredPasswordError } from '../lib/validation.js'
 
 // Notices shown when a visitor is sent here by a protected page or after logging out.
 const NOTICES = {
   [SIGN_OUT_REASON.EXPIRED]: { tone: 'warning', text: 'Your session has expired. Log in again to continue.' },
   [SIGN_OUT_REASON.SIGNED_OUT]: { tone: 'success', text: "You've been logged out successfully." },
+  'password-reset': { tone: 'success', text: 'Your password has been updated. Sign in with your new password.' },
 }
 
 export default function LoginPage() {
@@ -27,7 +29,15 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
   const [formAlert, setFormAlert] = useState(null)
 
-  const notice = NOTICES[location.state?.reason]
+  const notice = NOTICES[location.state?.reason ?? location.state?.notice]
+
+  async function handleOAuth(provider) {
+    try {
+      await authService.signInWithOAuth(provider)
+    } catch (error) {
+      setFormAlert(getAuthErrorMessage(error, 'account'))
+    }
+  }
 
   // Field errors appear after the first submit, then update as the user types.
   const errors = submitted
@@ -102,19 +112,23 @@ export default function LoginPage() {
             onChange={(event) => setKeepSignedIn(event.target.checked)}
             label="Keep me signed in"
           />
-          {/* Password recovery is a later stage. The link is shown disabled, not pointing at a route that does not exist yet. */}
-          <span
-            aria-disabled="true"
-            title="Available in a later stage"
-            className="shrink-0 cursor-not-allowed text-body-sm font-medium text-link/50"
-          >
+          <Link to="/forgot-password" className="shrink-0 text-body-sm font-medium text-link underline-offset-4 hover:underline">
             Forgot password?
-          </span>
+          </Link>
         </div>
 
         <Button type="submit" loading={submitting} className="w-full">
           {submitting ? 'Signing in…' : 'Log in'}
         </Button>
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button variant="secondary" type="button" onClick={() => handleOAuth('google')}>
+            Continue with Google
+          </Button>
+          <Button variant="secondary" type="button" onClick={() => handleOAuth('github')}>
+            Continue with GitHub
+          </Button>
+        </div>
 
         <p className="text-center text-body-sm text-ink-secondary">
           New to IBTask?{' '}

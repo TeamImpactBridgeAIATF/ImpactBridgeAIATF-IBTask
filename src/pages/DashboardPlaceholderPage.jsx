@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Alert from '../components/ui/Alert.jsx'
 import Button from '../components/ui/Button.jsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
-import { useToast } from '../components/ui/Toast.jsx'
+import { useToast } from '../hooks/useToast.js'
 import { AUTH_MODE } from '../config/authConfig.js'
 import { useAuth } from '../hooks/useAuth.js'
 

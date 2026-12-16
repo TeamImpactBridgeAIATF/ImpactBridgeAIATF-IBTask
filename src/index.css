@@ -3,6 +3,40 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --color-ink: 38 50 56;
+    --color-ink-secondary: 84 97 104;
+    --color-ink-tertiary: 102 116 122;
+    --color-ink-disabled: 156 163 166;
+    --color-link: 157 46 4;
+    --color-canvas: 247 244 239;
+    --color-surface: 255 255 255;
+    --color-surface-muted: 250 248 245;
+    --color-surface-selected: 255 244 237;
+    --color-surface-disabled: 241 242 241;
+    --color-line: 214 216 215;
+    --color-line-strong: 124 133 136;
+    --color-line-subtle: 231 232 229;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-ink: 237 243 243;
+    --color-ink-secondary: 182 195 198;
+    --color-ink-tertiary: 159 175 179;
+    --color-ink-disabled: 117 132 136;
+    --color-link: 255 172 127;
+    --color-canvas: 20 26 29;
+    --color-surface: 32 42 46;
+    --color-surface-muted: 41 54 59;
+    --color-surface-selected: 61 44 36;
+    --color-surface-disabled: 47 57 60;
+    --color-line: 67 80 86;
+    --color-line-strong: 103 119 125;
+    --color-line-subtle: 55 67 72;
+  }
+
   body {
     @apply bg-canvas font-sans text-body text-ink antialiased;
   }
@@ -16,7 +50,7 @@
 
   /* Visible keyboard focus, using Border/Focus from the Figma colour tokens. */
   :focus-visible {
-    outline: 2px solid theme(colors.line.focus);
+    outline: 2px solid rgb(var(--color-link));
     outline-offset: 2px;
   }
 }

@@ -2,19 +2,14 @@
 
 The React frontend for **IBTask**, a to-do list app. Users create an account, organise their work into lists, and tick off items.
 
-## What is built
+## Features
 
-- **Authentication:** registration (Individual, Business and Medical Professional), login, logout, and sessions that survive a page refresh. Registration and login use the mock or "not connected" adapters until the backend exists.
-- **Dashboard:** a greeting, open and completed totals, and a card for each list with its open and done counts and a progress bar. An empty state for new users.
-- **Lists:** create, rename, and delete (with a confirmation dialog), and open any of your own lists.
-- **Items:** add, edit, tick done or not done, and delete. Open items appear first, and completed items are struck through in a separate section. Filter by All, Open or Done.
-- **Responsive layout:** a sidebar on desktop and a menu drawer on mobile, built from the Figma design tokens.
-
-## What is not built yet
-
-- Reordering items, clearing completed items, due dates, dark mode and list sharing.
-- Settings and security, password reset and email verification (later authentication stages).
-- Connection to the real backend is built, but production deployment needs HTTPS and cookie settings. See [docs/BACKEND_INTEGRATION.md](docs/BACKEND_INTEGRATION.md).
+- Supabase email/password authentication, password recovery, optional Google/GitHub OAuth, and settings including password change and account deletion.
+- Lists and tasks with All/Open/Done filters, due dates and overdue styling, keyboard/drag reordering, and clear-completed.
+- Owner-controlled list sharing with registered users and view-only or edit access.
+- Per-list persistent countdown timers with start, pause, reset, and browser notification permission.
+- Persistent dark/light mode, responsive accessible controls, and an installable PWA with an offline app shell.
+- Existing dashboard, list, and task workflows are retained.
 
 ## Stack
 
@@ -22,14 +17,19 @@ React 19, Vite 8, React Router 8, Tailwind CSS 3, lucide-react. There are no oth
 
 ## Setup
 
-You need Node.js 20 or newer.
+You need Node.js 22 or newer.
 
 ```bash
 npm install
-cp .env.example .env.local
 ```
 
-Open `.env.local` and set `VITE_AUTH_MODE=mock`. This lets you sign in with any email and password during development.
+On Windows, copy `.env.example` to `.env.local` with:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Open `.env.local` and set the Supabase project URL and publishable key. These are public frontend credentials; never put a Supabase service-role key in a `VITE_*` variable.
 
 ## Run the app
 
@@ -37,17 +37,13 @@ Open `.env.local` and set `VITE_AUTH_MODE=mock`. This lets you sign in with any 
 npm run dev
 ```
 
-Open http://localhost:5173. You will see the login page. Sign in with any email and an 8+ character password, for example `maya@example.com` and `password123`.
-
-In development the lists and items are stored in your browser, separately for each user. A notice on each list page says so.
+Open http://localhost:5173. Supabase Auth email redirect URLs should include your local origin (`http://localhost:5173`) and `/reset-password`. Google/GitHub sign-in also requires enabling the provider and configuring its callback URL in Supabase.
 
 ## Run the tests
 
 ```bash
-node --test tests/auth-logic.test.mjs tests/auth-session.test.mjs tests/todo-logic.test.mjs tests/backend-auth.test.mjs
+npm test
 ```
-
-This runs 65 tests. They need no install.
 
 ## Build
 
@@ -62,13 +58,44 @@ The production build always uses the real backend (`VITE_DATA_MODE` is ignored),
 
 | Variable | Purpose | Development (recommended) |
 |---|---|---|
-| `VITE_AUTH_MODE` | `backend` (real server), `mock` (demo) or empty (not connected) | `backend` |
-| `VITE_DATA_MODE` | `api` (real server) or `dev` (browser storage) | `api` |
-| `VITE_API_BASE_URL` | The address the browser calls | `http://localhost:5173` |
-| `BACKEND_ORIGIN` | Where the development server forwards `/api` requests | the backend address |
-| `VITE_TERMS_URL`, `VITE_PRIVACY_URL` | Legal links, awaiting the official URLs | empty |
+| Variable | Where it belongs | Purpose |
+|---|---|---|
+| `VITE_SUPABASE_URL` | Local `.env.local` and Netlify build environment | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Local `.env.local` and Netlify build environment | Supabase publishable/anon key; safe for frontend use with RLS |
+| `APP_ORIGIN` | Supabase Edge Function secret | Exact production Netlify origin allowed to call account deletion |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Edge Function secret only | Server-side account/data deletion; never put in Netlify or frontend variables |
 
-Production builds ignore `VITE_DATA_MODE=dev` and `VITE_AUTH_MODE=mock`. See `docs/BACKEND_INTEGRATION.md`.
+### Database migration and Edge Function deployment
+
+No live database or Edge Function is changed by building this project. The migration is [20260626000100_task_sharing_timers.sql](./supabase/migrations/20260626000100_task_sharing_timers.sql). It adds task due-date/order columns, share/timer tables, RLS policies and checked RPC functions. It does not drop tables, delete rows, or replace existing policies; it assigns initial task positions based on their existing creation order.
+
+1. Back up your Supabase project and check its existing `lists` and `items` columns/policies. Review the migration first; schema-specific assumptions are `lists.user_id`, `items.user_id`, `items.list_id`, `items.is_done`, `items.created_at`, UUID row IDs.
+2. From the project folder, install/login/link the CLI and review the migration plan:
+
+   ```powershell
+   npx supabase login
+   npx supabase link --project-ref <PROJECT_REF>
+   npx supabase db push --dry-run
+   ```
+
+3. Only after you personally approve the preview, apply the migration:
+
+   ```powershell
+   npx supabase db push
+   ```
+
+4. In Supabase Dashboard → Edge Functions → Secrets, set `APP_ORIGIN` to the exact Netlify site origin (for example `https://your-site.netlify.app`) and `SUPABASE_SERVICE_ROLE_KEY` to the project's service-role key. Do not expose that key to the browser or Netlify.
+5. Deploy the function after secrets are set:
+
+   ```powershell
+   npx supabase functions deploy delete-account --project-ref <PROJECT_REF>
+   ```
+
+The function validates the caller's access token, deletes only that user's authored tasks, owned lists and share records, then deletes that Auth user. Review/backup first; account deletion itself is permanent.
+
+6. Only after the database migration succeeds, deploy the frontend. Set only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Netlify's build environment. Set Supabase Auth Site URL and redirect allow-list entries for the production Netlify origin, `/reset-password`, and `/dashboard`. OAuth also needs provider credentials configured in Supabase.
+
+CI runs the test suite and a production Vite build on pushes and pull requests.
 
 ## Project structure
 
@@ -79,14 +106,14 @@ src/
     auth/         login, registration and route guard pieces
     common/       empty states and the development-data notice
     items/        item row, add form and filter tabs
-    lists/        list card and create or rename dialog
+    lists/        list card, sharing, timer and create/rename dialog
     ui/           shared design-system components (buttons, fields, dialogs)
   config/         environment-driven switches (auth mode, data mode, API address)
   context/        global sign-in state (AuthProvider and its reducer)
   features/       hooks that load and change lists and items
   hooks/          useAuth
   lib/            pure rules: counts, sorting, filtering, validation, storage
-  pages/          dashboard, list page, login, registration
+  pages/          dashboard, lists, settings/security and authentication pages
   services/
     api/          the HTTP client, the one place that talks to the network
     data/         the data adapters: development store, backend, and todoService
@@ -100,8 +127,6 @@ docs/             backend integration guide
 - **Connect the backend:** see `docs/BACKEND_INTEGRATION.md`.
 - **Design tokens and colours:** `tailwind.config.js`. Do not hard-code hex values in components.
 
-## Known issues
+## Offline behavior
 
-- Each list's open count is calculated by fetching its items. This is slow with many lists until the backend returns counts on the list.
-- Development data lives in one browser and is not shared between devices, by design.
-- The backend endpoints and response shapes are proposals until the backend developer confirms them.
+The PWA caches the static application shell and built assets only. Supabase authentication and task data require a network connection; user data is intentionally not cached in the service worker.

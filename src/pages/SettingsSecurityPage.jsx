@@ -4,8 +4,10 @@ import Button from '../components/ui/Button.jsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
 import { Lock, ShieldCheck, User } from '../components/ui/icons.js'
 import { useAuth } from '../hooks/useAuth.js'
-import { useToast } from '../components/ui/Toast.jsx'
-import { supabase } from '../lib/supabaseClient.js'
+import { useToast } from '../hooks/useToast.js'
+import { authService } from '../services/authService.js'
+import { getAuthErrorMessage } from '../services/authErrors.js'
+import { useNavigate } from 'react-router'
 
 function InfoRow({ label, value }) {
   return (
@@ -20,6 +22,7 @@ function InfoRow({ label, value }) {
 
 export default function SettingsSecurityPage() {
   const { user, signOut } = useAuth()
+  const navigate = useNavigate()
   const toast = useToast()
 
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -27,6 +30,8 @@ export default function SettingsSecurityPage() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [saving, setSaving] = useState(false)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   async function handlePasswordChange(e) {
     e.preventDefault()
@@ -44,19 +49,29 @@ export default function SettingsSecurityPage() {
     setSaving(true)
 
     try {
-      const { error } = await supabase.auth.updateUser({
-        password,
-      })
-
-      if (error) throw error
+      await authService.updatePassword(password)
 
       toast.success('Password changed successfully')
       setPassword('')
       setConfirmPassword('')
     } catch (error) {
-      toast.error('Password change failed', error.message)
+      const message = getAuthErrorMessage(error, 'account')
+      toast.error('Password change failed', message.text)
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleDeleteAccount() {
+    setDeletingAccount(true)
+    try {
+      await authService.deleteAccount()
+      toast.success('Account deleted')
+      navigate('/login', { replace: true })
+    } catch (error) {
+      const message = getAuthErrorMessage(error, 'account')
+      toast.error('Account deletion failed', message.text)
+      setDeletingAccount(false)
     }
   }
 
@@ -153,7 +168,7 @@ export default function SettingsSecurityPage() {
         <div className="mt-8 border-t border-line pt-5">
           <p className="font-semibold text-ink">Sign out</p>
           <p className="mb-3 mt-1 text-body-sm text-ink-secondary">
-            Sign out of your IBList account on this device.
+            Sign out of your IBTask account on this device.
           </p>
           <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
             Log out
@@ -161,14 +176,35 @@ export default function SettingsSecurityPage() {
         </div>
       </section>
 
+      <section className="rounded-lg border border-error/30 bg-surface p-5 sm:p-6">
+        <h2 className="text-h4 text-error">Delete account</h2>
+        <p className="mt-2 text-body-sm text-ink-secondary">
+          Permanently delete your account and its lists, tasks, and sharing records. This cannot be undone.
+        </p>
+        <Button variant="destructive" className="mt-4" onClick={() => setConfirmDeleteOpen(true)}>
+          Delete my account
+        </Button>
+      </section>
+
       <ConfirmDialog
         open={confirmOpen}
-        title="Log out of IBList?"
+        title="Log out of IBTask?"
         description="You will need to sign in again to access your account."
         confirmLabel="Log out"
         loading={loggingOut}
         onConfirm={handleLogout}
         onCancel={() => setConfirmOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        destructive
+        loading={deletingAccount}
+        title="Permanently delete your account?"
+        description="This removes your account and associated data. This action cannot be undone."
+        confirmLabel="Delete account"
+        onConfirm={handleDeleteAccount}
+        onCancel={() => setConfirmDeleteOpen(false)}
       />
     </div>
   )

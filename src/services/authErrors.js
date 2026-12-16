@@ -46,9 +46,19 @@ const VERIFY_EMAIL_MESSAGES = {
   SERVER_ERROR: { tone: 'error', text: "IBTask couldn't verify your email right now. Try again in a moment." },
 }
 
+const ACCOUNT_MESSAGES = {
+  PASSWORD_RESET_FAILED: {
+    tone: 'error',
+    text: 'We could not send a password reset email. Check the address and try again.',
+  },
+  PASSWORD_CHANGE_FAILED: { tone: 'error', text: 'We could not update your password. Try again.' },
+  OAUTH_FAILED: { tone: 'error', text: 'Social sign-in could not be started. Try again.' },
+  ACCOUNT_DELETE_FAILED: { tone: 'error', text: 'We could not delete your account. Try again.' },
+}
+
 const FALLBACK = { tone: 'error', text: 'Something went wrong. Please try again.' }
 
-// context: 'login', 'register' or 'verify'. Returns { tone, text } for the Alert component.
+// context: 'login', 'register', 'verify' or 'account'. Returns { tone, text } for the Alert component.
 export function getAuthErrorMessage(error, context) {
   const code = error instanceof AuthError ? error.code : 'UNKNOWN'
   const table =
@@ -56,6 +66,8 @@ export function getAuthErrorMessage(error, context) {
       ? REGISTER_MESSAGES
       : context === 'verify'
         ? VERIFY_EMAIL_MESSAGES
-        : LOGIN_MESSAGES
+        : context === 'account'
+          ? ACCOUNT_MESSAGES
+          : LOGIN_MESSAGES
   return table[code] ?? FALLBACK
 }

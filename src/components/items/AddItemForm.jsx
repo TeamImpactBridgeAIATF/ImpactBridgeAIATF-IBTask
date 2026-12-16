@@ -3,10 +3,13 @@ import Button from '../ui/Button.jsx'
 import TextField from '../ui/TextField.jsx'
 import { Plus } from '../ui/icons.js'
 import { getItemTextError } from '../../lib/todoValidation.js'
+import { useToast } from '../../hooks/useToast.js'
 
 // Adds one item to the current list. The field clears only after the item is saved.
 export default function AddItemForm({ onAdd }) {
+  const toast = useToast()
   const [text, setText] = useState('')
+  const [dueDate, setDueDate] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -23,10 +26,13 @@ export default function AddItemForm({ onAdd }) {
 
     setBusy(true)
     try {
-      await onAdd(text.trim())
+      await onAdd(text.trim(), dueDate || null)
       setText('')
+      setDueDate('')
     } catch (err) {
-      setError(err.message)
+      const message = err.message || 'The item could not be saved.'
+      setError(message)
+      toast.error('Could not add item', message)
     } finally {
       setBusy(false)
     }
@@ -46,6 +52,15 @@ export default function AddItemForm({ onAdd }) {
             if (error) setError('')
           }}
           error={error}
+        />
+      </div>
+      <div className="sm:w-44">
+        <TextField
+          id="new-item-due-date"
+          label="Due date"
+          type="date"
+          value={dueDate}
+          onChange={(event) => setDueDate(event.target.value)}
         />
       </div>
       <Button type="submit" loading={busy} className="sm:mt-7">

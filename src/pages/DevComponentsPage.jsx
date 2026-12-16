@@ -8,7 +8,7 @@ import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
 import Logo from '../components/ui/Logo.jsx'
 import PasswordField from '../components/ui/PasswordField.jsx'
 import TextField from '../components/ui/TextField.jsx'
-import { useToast } from '../components/ui/Toast.jsx'
+import { useToast } from '../hooks/useToast.js'
 import { Building, LogOut, Stethoscope, User } from '../components/ui/icons.js'
 import { getConfirmPasswordError, getEmailError, getNewPasswordError } from '../lib/validation.js'
 

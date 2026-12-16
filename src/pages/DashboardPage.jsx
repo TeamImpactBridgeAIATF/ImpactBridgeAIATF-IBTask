@@ -3,7 +3,7 @@ import { useLocation } from 'react-router'
 import Alert from '../components/ui/Alert.jsx'
 import Button from '../components/ui/Button.jsx'
 import ConfirmDialog from '../components/ui/ConfirmDialog.jsx'
-import { useToast } from '../components/ui/Toast.jsx'
+import { useToast } from '../hooks/useToast.js'
 import { useAuth } from '../hooks/useAuth.js'
 import { useListsOverview } from '../features/lists/useListsOverview.js'
 import ListCard from '../components/lists/ListCard.jsx'
@@ -156,6 +156,7 @@ export default function DashboardPage() {
               <ListCard
                 key={list.id}
                 list={list}
+                canManage={list.userId === user?.id}
                 onRename={(target) => {
                   setEditingList(target)
                   setFormMode('rename')

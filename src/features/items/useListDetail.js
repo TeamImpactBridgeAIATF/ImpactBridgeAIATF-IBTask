@@ -34,7 +34,8 @@ export function useListDetail(listId) {
   }, [userKey, listId])
 
   useEffect(() => {
-    load()
+    const timeout = window.setTimeout(load, 0)
+    return () => window.clearTimeout(timeout)
   }, [load])
 
   const summary = useMemo(() => summariseItems(allItems), [allItems])
@@ -42,8 +43,8 @@ export function useListDetail(listId) {
 
   // Each action reloads afterwards. Errors are thrown for the caller to display.
   const addItem = useCallback(
-    async (text) => {
-      await todoService.createItem(userKey, listId, text)
+    async (text, dueDate) => {
+      await todoService.createItem(userKey, listId, text, dueDate)
       await load()
     },
     [userKey, listId, load]
@@ -62,7 +63,7 @@ export function useListDetail(listId) {
       await todoService.deleteItem(userKey, listId, itemId)
       await load()
     },
-    [userKey, load]
+    [userKey, listId, load]
   )
 
   const renameList = useCallback(
@@ -74,6 +75,19 @@ export function useListDetail(listId) {
   )
 
   const deleteList = useCallback(() => todoService.deleteList(userKey, listId), [userKey, listId])
+
+  const clearCompleted = useCallback(async () => {
+    await todoService.clearCompleted(userKey, listId)
+    await load()
+  }, [userKey, listId, load])
+
+  const reorderItems = useCallback(
+    async (itemIds) => {
+      await todoService.reorderItems(userKey, listId, itemIds)
+      await load()
+    },
+    [userKey, listId, load]
+  )
 
   return {
     list,
@@ -90,5 +104,7 @@ export function useListDetail(listId) {
     deleteItem,
     renameList,
     deleteList,
+    clearCompleted,
+    reorderItems,
   }
 }
