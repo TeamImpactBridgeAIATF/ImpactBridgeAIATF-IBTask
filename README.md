@@ -4,7 +4,7 @@ The React frontend for **IBTask**, a to-do list app. Users create an account, or
 
 ## Features
 
-- Supabase email/password authentication, password recovery, optional Google/GitHub OAuth, and settings including password change and account deletion.
+- Supabase email/password authentication, password recovery, Google OAuth, and settings including password change and account deletion.
 - Lists and tasks with All/Open/Done filters, due dates and overdue styling, keyboard/drag reordering, and clear-completed.
 - Owner-controlled list sharing with registered users and view-only or edit access.
 - Per-list persistent countdown timers with start, pause, reset, and browser notification permission.
@@ -37,7 +37,7 @@ Open `.env.local` and set the Supabase project URL and publishable key. These ar
 npm run dev
 ```
 
-Open http://localhost:5173. Supabase Auth email redirect URLs should include your local origin (`http://localhost:5173`) and `/reset-password`. Google/GitHub sign-in also requires enabling the provider and configuring its callback URL in Supabase.
+Open http://localhost:5173. Supabase Auth email redirect URLs should include your local origin (`http://localhost:5173`) and `/reset-password`. Google sign-in requires enabling the Google provider and configuring its callback URL in Supabase.
 
 ## Run the tests
 

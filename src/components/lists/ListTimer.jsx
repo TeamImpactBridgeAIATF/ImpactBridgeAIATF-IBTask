@@ -12,10 +12,11 @@ import {
 
 function formatTime(seconds) {
   const total = Math.max(0, Math.ceil(seconds))
-  const hours = Math.floor(total / 3600)
+  const days = Math.floor(total / 86400)
+  const hours = Math.floor((total % 86400) / 3600)
   const minutes = Math.floor((total % 3600) / 60)
   const remainder = total % 60
-  return [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
+  return [days, hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
 async function showBrowserNotification(listId, toast) {
@@ -47,6 +48,8 @@ export default function ListTimer({ listId, canManage }) {
   const toast = useToast()
   const userKey = user?.id ?? null
   const [timer, setTimer] = useState(null)
+  const [durationDays, setDurationDays] = useState('0')
+  const [durationHours, setDurationHours] = useState('0')
   const [durationMinutes, setDurationMinutes] = useState('25')
   const [remainingSeconds, setRemainingSeconds] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -63,7 +66,10 @@ export default function ListTimer({ listId, canManage }) {
         const saved = await todoService.getTimer(userKey, listId)
         if (!active || !saved) return
         setTimer(saved)
-        setDurationMinutes(String(Math.max(1, Math.ceil(saved.durationSeconds / 60))))
+        const duration = saved.durationSeconds
+        setDurationDays(String(Math.floor(duration / 86400)))
+        setDurationHours(String(Math.floor((duration % 86400) / 3600)))
+        setDurationMinutes(String(Math.floor((duration % 3600) / 60)))
         setRemainingSeconds(
           saved.status === 'running' && saved.endsAt
             ? getTimerRemainingSeconds(saved.endsAt)
@@ -138,9 +144,12 @@ export default function ListTimer({ listId, canManage }) {
   }
 
   async function start() {
-    const durationSeconds = Math.round(Number(durationMinutes) * 60)
-    if (!Number.isFinite(durationSeconds) || durationSeconds < 60 || durationSeconds > 86400) {
-      toast.error('Invalid timer length', 'Choose between 1 minute and 24 hours.')
+    const durationSeconds =
+      Math.round(Number(durationDays) * 86400) +
+      Math.round(Number(durationHours) * 3600) +
+      Math.round(Number(durationMinutes) * 60)
+    if (!Number.isFinite(durationSeconds) || durationSeconds < 60 || durationSeconds > 2592000) {
+      toast.error('Invalid timer length', 'Choose between 1 minute and 30 days.')
       return
     }
     const seconds = timer?.status === 'paused' && timer.remainingSeconds > 0
@@ -164,9 +173,12 @@ export default function ListTimer({ listId, canManage }) {
   }
 
   async function reset() {
-    const durationSeconds = Math.round(Number(durationMinutes) * 60)
-    if (!Number.isFinite(durationSeconds) || durationSeconds < 60 || durationSeconds > 86400) {
-      toast.error('Invalid timer length', 'Choose between 1 minute and 24 hours.')
+    const durationSeconds =
+      Math.round(Number(durationDays) * 86400) +
+      Math.round(Number(durationHours) * 3600) +
+      Math.round(Number(durationMinutes) * 60)
+    if (!Number.isFinite(durationSeconds) || durationSeconds < 60 || durationSeconds > 2592000) {
+      toast.error('Invalid timer length', 'Choose between 1 minute and 30 days.')
       return
     }
     await save({
@@ -214,13 +226,33 @@ export default function ListTimer({ listId, canManage }) {
           </p>
         </div>
         {canManage && (
-          <div className="w-full sm:w-36">
+          <div className="grid w-full grid-cols-3 gap-2 sm:w-72">
+            <TextField
+              id={`timer-days-${listId}`}
+              label="Days"
+              type="number"
+              min="0"
+              max="30"
+              value={durationDays}
+              disabled={timer?.status === 'running' || saving}
+              onChange={(event) => setDurationDays(event.target.value)}
+            />
+            <TextField
+              id={`timer-hours-${listId}`}
+              label="Hours"
+              type="number"
+              min="0"
+              max="23"
+              value={durationHours}
+              disabled={timer?.status === 'running' || saving}
+              onChange={(event) => setDurationHours(event.target.value)}
+            />
             <TextField
               id={`timer-minutes-${listId}`}
               label="Minutes"
               type="number"
-              min="1"
-              max="1440"
+              min="0"
+              max="59"
               value={durationMinutes}
               disabled={timer?.status === 'running' || saving}
               onChange={(event) => setDurationMinutes(event.target.value)}

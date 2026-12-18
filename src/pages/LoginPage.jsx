@@ -121,12 +121,9 @@ export default function LoginPage() {
           {submitting ? 'Signing in…' : 'Log in'}
         </Button>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2">
           <Button variant="secondary" type="button" onClick={() => handleOAuth('google')}>
             Continue with Google
-          </Button>
-          <Button variant="secondary" type="button" onClick={() => handleOAuth('github')}>
-            Continue with GitHub
           </Button>
         </div>
 

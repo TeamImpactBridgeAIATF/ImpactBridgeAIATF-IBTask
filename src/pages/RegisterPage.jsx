@@ -120,6 +120,18 @@ function RegistrationForm({ accountType, showBackLink }) {
     }
   }
 
+  async function handleGoogleSignUp() {
+    if (submitting) return
+    setFormAlert(null)
+    setSubmitting(true)
+    try {
+      await authService.signInWithOAuth('google')
+    } catch (error) {
+      setFormAlert(getAuthErrorMessage(error, 'oauth'))
+      setSubmitting(false)
+    }
+  }
+
   return (
     <AuthLayout>
       <AuthHeader eyebrow={config.stepEyebrow} title={config.heading} description={config.subheading} />
@@ -182,6 +194,16 @@ function RegistrationForm({ accountType, showBackLink }) {
 
         <Button type="submit" loading={submitting} className="w-full">
           {submitting ? 'Creating account…' : 'Create free account'}
+        </Button>
+
+        <Button
+          variant="secondary"
+          type="button"
+          loading={submitting}
+          className="w-full"
+          onClick={handleGoogleSignUp}
+        >
+          Continue with Google
         </Button>
 
         {showBackLink && (
